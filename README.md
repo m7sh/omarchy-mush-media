@@ -16,7 +16,7 @@ are no transport, shuffle, repeat, seek or source buttons.
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/m7sh/omarchy-media.git --enable
+omarchy plugin add https://github.com/m7sh/omarchy-mush-media.git --enable
 ```
 
 `cava` is optional: without it the widget still shows the track title or the
