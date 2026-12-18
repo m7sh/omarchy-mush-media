@@ -1,0 +1,69 @@
+# Media
+
+A visual-only now-playing display for the Omarchy bar: a live 24-band Cava
+spectrum by default, a scrolling track title, and a read-only detail panel for
+artwork, metadata, spectrum and progress. The widget hides itself completely
+from the bar while nothing is playing. Nothing here controls playback: there
+are no transport, shuffle, repeat, seek or source buttons.
+
+- Left click: open the now-playing panel showing artwork, title, artist,
+  album, player, spectrum and elapsed/total time.
+- Hover: tooltip with the track label, or "Paused" / "Nothing playing".
+- Escape, the close button, or a click outside closes the panel. Tab switches
+  panels as usual.
+- Wheel and middle clicks are ignored.
+
+## Install
+
+```bash
+omarchy plugin add https://github.com/m7sh/omarchy-media.git --enable
+```
+
+`cava` is optional: without it the widget still shows the track title or the
+play/pause mark, with a quiet flat spectrum.
+
+## Settings
+
+```bash
+omarchy bar set mush.media style title
+omarchy bar set mush.media spectrum false
+omarchy bar set mush.media titleWidth 160
+```
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `style` | `spectrum` | `spectrum`: live Cava bars only. `title`: vinyl + scrolling "Title · Artist" + 3-bar pulse. `compact`: play/pause mark only. The widget is hidden while nothing is playing. |
+| `spectrum` | `true` | Run Cava for the spectrum style and the now-playing panel. |
+| `titleWidth` | `120` | Width in pixels of the scrolling track label in the `title` style (40–240). |
+
+On a vertical bar the widget shows the play/pause mark with the pulse stacked
+under it.
+
+## How it reads
+
+The plugin's `Service.qml` reads MPRIS directly with
+`Quickshell.Services.Mpris` (no dependency on `omarchy.media`): it prefers the
+playing non-proxy player with a title or artist, and falls back to paused
+players before showing "Nothing playing".
+
+One shared Cava process is started only when a bar widget or the panel holds a
+spectrum lease while a track is playing. It runs at 60 fps with 24 raw ascii
+bars read from the default PipeWire monitor. The gradient takes the active
+theme's `cava_theme` when it ships one, otherwise the `blue`, `cyan`, `green`
+and `accent` roles from `colors.toml`; both files and `Commons.Color` are
+watched so theme switches repaint the spectrum.
+
+Diagnostics are exposed on a separate IPC target:
+
+```bash
+omarchy-shell mush.media-spectrum status
+omarchy-shell mush.media-spectrum theme
+```
+
+## Development
+
+```bash
+node --test tests/model.test.js
+omarchy plugin validate .
+omarchy agent look plugin .
+```

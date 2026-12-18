@@ -1,0 +1,9 @@
+{
+  "tooltip.nothing": "Nothing playing",
+  "tooltip.paused": "Paused",
+  "panel.nowPlaying": "NOW PLAYING",
+  "panel.close": "Close",
+  "panel.nothingTitle": "Nothing playing",
+  "panel.nothingSubtitle": "No active media player",
+  "panel.unknownTitle": "Unknown title"
+}

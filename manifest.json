@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "mush.media",
+  "name": "Mush Media",
+  "version": "1.0.0",
+  "author": "mush",
+  "license": "MIT",
+  "description": "A visual-only now-playing widget for the Omarchy bar: live Cava spectrum by default, scrollable track title, and a detail panel showing artwork, metadata, spectrum and progress. Hidden while nothing is playing.",
+  "kinds": [
+    "bar-widget",
+    "service"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml",
+    "service": "Service.qml"
+  },
+  "barWidget": {
+    "displayName": "Media",
+    "description": "Visual now-playing display: live Cava spectrum, scrolling title, and a now-playing panel. Hidden while nothing is playing. No playback controls.",
+    "category": "Media",
+    "aliases": [
+      "media",
+      "music",
+      "now playing",
+      "spectrum",
+      "cava"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "style": "spectrum",
+      "spectrum": true,
+      "titleWidth": 120
+    },
+    "schema": [
+      {
+        "key": "style",
+        "type": "enum",
+        "label": "Bar style",
+        "description": "Spectrum shows live Cava bars only; Title shows a scrolling track label + pulse; Compact shows only the play/pause mark. The widget is hidden while nothing is playing.",
+        "options": [
+          "spectrum",
+          "title",
+          "compact"
+        ],
+        "defaultValue": "spectrum"
+      },
+      {
+        "key": "spectrum",
+        "type": "boolean",
+        "label": "Live spectrum",
+        "description": "Run Cava for the spectrum style and the now-playing panel.",
+        "defaultValue": true
+      },
+      {
+        "key": "titleWidth",
+        "type": "integer",
+        "label": "Title width (px)",
+        "description": "Width of the scrolling track label in the title style.",
+        "min": 40,
+        "max": 240,
+        "step": 4,
+        "defaultValue": 120
+      }
+    ]
+  }
+}
