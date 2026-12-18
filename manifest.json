@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "author": "mush",
   "license": "MIT",
-  "description": "A visual-only now-playing widget for the Omarchy bar: live Cava spectrum by default, scrollable track title, and a detail panel showing artwork, metadata, spectrum and progress. Hidden while nothing is playing.",
+  "description": "A visual-only now-playing widget for the Omarchy bar: live Cava spectrum by default or a scrollable track title. Hidden while nothing is playing, with no popup or playback controls.",
   "kinds": [
     "bar-widget",
     "service"
@@ -16,7 +16,7 @@
   },
   "barWidget": {
     "displayName": "Media",
-    "description": "Visual now-playing display: live Cava spectrum, scrolling title, and a now-playing panel. Hidden while nothing is playing. No playback controls.",
+    "description": "Visual now-playing display: live Cava spectrum or scrolling title. Hidden while nothing is playing. No popup or playback controls.",
     "category": "Media",
     "aliases": [
       "media",
@@ -49,7 +49,7 @@
         "key": "spectrum",
         "type": "boolean",
         "label": "Live spectrum",
-        "description": "Run Cava for the spectrum style and the now-playing panel.",
+        "description": "Run Cava for the spectrum style.",
         "defaultValue": true
       },
       {

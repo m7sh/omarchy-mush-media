@@ -8,7 +8,7 @@ import "SpectrumModel.js" as SpectrumModel
 // One process-wide service for the Media plugin. It owns two things:
 //   - the now-playing state read straight from MPRIS (display only, no
 //     transport actions), and
-//   - one shared, lazy Cava process for every bar output and panel that asks
+//   - one shared, lazy Cava process for every bar output that asks
 //     for a spectrum through the begin/endSpectrum lease API.
 Item {
   id: root

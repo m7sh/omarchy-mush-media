@@ -1,7 +1,7 @@
 import QtQuick
 
 // 24-band bar spectrum drawn from the service's Cava levels. Shared by the
-// bar widget and the now-playing panel. Uses the active theme's Cava gradient
+// bar widget. Uses the active theme's Cava gradient
 // palette when there is one, otherwise the single accent tint.
 Canvas {
   id: root

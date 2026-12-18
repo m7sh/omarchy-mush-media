@@ -9,16 +9,12 @@ import "SpectrumModel.js" as SpectrumModel
 // Three styles: "spectrum" (live 24-band Cava visualizer only), "title"
 // (vinyl + scrolling track label + pulse), and "compact" (play/pause mark
 // only). The widget hides completely from the bar while nothing is playing.
-// Nothing here controls playback: clicking the widget opens the now-playing
-// panel, and wheel events are ignored.
-Panel {
+// It has no popup, panel or playback controls; clicks do nothing and wheel
+// events are ignored.
+BarWidget {
   id: root
 
   moduleName: "mush.media"
-  ipcTarget: "mush.media"
-
-  readonly property bool vertical: bar ? bar.vertical === true : false
-  readonly property int barSize: bar && bar.barSize > 0 ? bar.barSize : Style.bar.sizeHorizontal
 
   // Own service, resolved once it is loaded by the shell. Retried briefly
   // because the service and the bar widget load side by side at startup.
@@ -75,10 +71,6 @@ Panel {
     return root.playing ? label : label + " · " + strings.t("tooltip.paused", "Paused")
   }
 
-  // A free-standing bar dot for the open-panel indicator (Panel.qml / Bar.qml).
-  readonly property real openPanelIndicatorWidth: surface.width
-  readonly property real openPanelIndicatorHeight: Math.max(Style.space(10), Math.round(Style.bar.iconSlot * 0.55))
-
   // ------------------------------------------------------------- spectrum
 
   readonly property var pendingLevels: mediaService && mediaService.levels
@@ -86,7 +78,7 @@ Panel {
   property var barLevels: SpectrumModel.flatLevels(0.04)
   property var leasedSpectrumService: null
   readonly property bool spectrumRequested: visible && hasTrack && playing
-    && style === "spectrum" && spectrumEnabled && !opened && !vertical
+    && style === "spectrum" && spectrumEnabled && !vertical
     && mediaService !== null
 
   onPendingLevelsChanged: {
@@ -119,7 +111,7 @@ Panel {
 
   readonly property bool pulseSettling: titlePulse.settling || verticalPulse.settling
   readonly property bool showsAnimatedMark: style === "spectrum" || style === "title" || vertical
-  readonly property bool motionRunning: visible && !opened && hasTrack
+  readonly property bool motionRunning: visible && hasTrack
     && ((playing && showsAnimatedMark) || pulseSettling)
 
   onPlayingChanged: {
@@ -178,6 +170,7 @@ Panel {
 
     // ---- spectrum style (horizontal): live Cava bars only ----
     MediaSpectrum {
+      id: spectrumView
       visible: root.hasTrack && root.style === "spectrum" && !root.vertical
       anchors.centerIn: parent
       width: root.spectrumWidth
@@ -250,7 +243,7 @@ Panel {
         anchors.verticalCenter: parent.verticalCenter
         width: Style.space(16)
         height: Style.space(14)
-        admitted: root.visible && !root.opened
+        admitted: root.visible
         playing: root.playing
         tint: root.ink
       }
@@ -291,13 +284,13 @@ Panel {
         anchors.horizontalCenter: parent.horizontalCenter
         width: Style.space(14)
         height: Style.space(12)
-        admitted: root.visible && !root.opened
+        admitted: root.visible
         playing: root.playing
         tint: root.ink
       }
     }
 
-    // Transparent hit target: tooltip, click registration and panel toggle.
+    // Hover target for the tooltip only; clicks do nothing.
     WidgetButton {
       id: button
       anchors.fill: parent
@@ -305,14 +298,12 @@ Panel {
       text: " "
       keepSpace: true
       labelVisible: false
+      pressable: false
       horizontalMargin: 0
       verticalPadding: 0
       fixedWidth: surface.width
       fixedHeight: surface.height
       tooltipText: root.tooltipText
-      onPressed: function(mouseButton) {
-        root.toggle()
-      }
     }
   }
 
@@ -360,14 +351,5 @@ Panel {
       }
       Component.onCompleted: requestPaint()
     }
-  }
-
-  MediaPanel {
-    id: mediaPanel
-    anchorItem: root
-    bar: root.bar
-    hostWidget: root
-    media: root.mediaService
-    spectrumEnabled: root.spectrumEnabled
   }
 }
