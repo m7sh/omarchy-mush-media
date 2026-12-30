@@ -12,7 +12,10 @@ var MaxBands = 48
 var TitleWidthMin = 40
 var TitleWidthMax = 240
 var TitleWidthDefault = 120
-var Styles = ["spectrum", "title", "compact"]
+var PulseWidthMin = 60
+var PulseWidthMax = 400
+var PulseWidthDefault = 180
+var Styles = ["spectrum", "title", "compact", "pulse"]
 
 function clamp(value, min, max) {
   var n = Number(value)
@@ -178,6 +181,37 @@ function themePalette(cavaThemeRaw, colorsRaw) {
   return parseColorsToml(colorsRaw)
 }
 
+function audioEnergy(levels) {
+  var values = levels || []
+  if (values.length === 0) return { bass: 0, mid: 0, overall: 0, peak: 0 }
+  var bassSum = 0
+  var bassCount = 0
+  var midSum = 0
+  var midCount = 0
+  var sum = 0
+  var peak = 0
+  var bassEnd = Math.max(1, Math.floor(values.length * 0.25))
+  var midEnd = Math.max(bassEnd + 1, Math.floor(values.length * 0.65))
+  for (var i = 0; i < values.length; i++) {
+    var v = clamp(Number(values[i]) || 0, 0, 1)
+    sum += v
+    if (v > peak) peak = v
+    if (i < bassEnd) {
+      bassSum += v
+      bassCount++
+    } else if (i < midEnd) {
+      midSum += v
+      midCount++
+    }
+  }
+  return {
+    bass: bassCount > 0 ? bassSum / bassCount : 0,
+    mid: midCount > 0 ? midSum / midCount : 0,
+    overall: sum / values.length,
+    peak: peak
+  }
+}
+
 function normalizeStyle(value) {
   var style = String(value || "")
   return Styles.indexOf(style) >= 0 ? style : "spectrum"
@@ -187,6 +221,12 @@ function normalizeTitleWidth(value) {
   var n = Number(value)
   if (!isFinite(n)) return TitleWidthDefault
   return Math.round(clamp(n, TitleWidthMin, TitleWidthMax))
+}
+
+function normalizePulseWidth(value) {
+  var n = Number(value)
+  if (!isFinite(n)) return PulseWidthDefault
+  return Math.round(clamp(n, PulseWidthMin, PulseWidthMax))
 }
 
 function formatTime(seconds) {
@@ -202,9 +242,13 @@ if (typeof module !== "undefined") {
     TitleWidthMin: TitleWidthMin,
     TitleWidthMax: TitleWidthMax,
     TitleWidthDefault: TitleWidthDefault,
+    PulseWidthMin: PulseWidthMin,
+    PulseWidthMax: PulseWidthMax,
+    PulseWidthDefault: PulseWidthDefault,
     Styles: Styles,
     sameLevels: sameLevels,
     flatLevels: flatLevels,
+    audioEnergy: audioEnergy,
     parseLine: parseLine,
     cavaConfig: cavaConfig,
     parseCavaTheme: parseCavaTheme,
@@ -213,6 +257,7 @@ if (typeof module !== "undefined") {
     stripComment: stripComment,
     normalizeStyle: normalizeStyle,
     normalizeTitleWidth: normalizeTitleWidth,
+    normalizePulseWidth: normalizePulseWidth,
     formatTime: formatTime
   }
 }

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -6,9 +7,10 @@ import "SpectrumModel.js" as SpectrumModel
 
 // Visual-only now-playing widget for the Omarchy bar.
 //
-// Three styles: "spectrum" (live 24-band Cava visualizer only), "title"
-// (vinyl + scrolling track label + pulse), and "compact" (play/pause mark
-// only). The widget hides completely from the bar while nothing is playing.
+// Four styles: "spectrum" (live 24-band Cava visualizer only), "title"
+// (vinyl + scrolling track label + pulse), "compact" (play/pause mark
+// only), and "pulse" (horizontal Shibumi Pulse 2 lightning arc). The widget
+// hides completely from the bar while nothing is playing.
 // It has no popup, panel or playback controls; clicks do nothing and wheel
 // events are ignored.
 BarWidget {
@@ -33,8 +35,12 @@ BarWidget {
   Component.onCompleted: {
     root.resolveService()
     root.syncSpectrumLease()
+    Qt.callLater(root.attachSpanOverlay)
   }
-  Component.onDestruction: root.releaseSpectrumLease()
+  Component.onDestruction: {
+    root.detachSpanOverlay()
+    root.releaseSpectrumLease()
+  }
 
   Timer {
     id: resolveTimer
@@ -48,6 +54,15 @@ BarWidget {
   property string style: SpectrumModel.normalizeStyle(setting("style", "spectrum"))
   property bool spectrumEnabled: setting("spectrum", true) !== false
   property int titleWidth: SpectrumModel.normalizeTitleWidth(setting("titleWidth", 120))
+  property int pulseWidth: SpectrumModel.normalizePulseWidth(setting("pulseWidth", 180))
+  property bool spanBar: setting("spanBar", true) !== false
+  readonly property bool pulseSpanActive: hasTrack && style === "pulse" && !vertical && spanBar
+  readonly property bool isDarkBar: (root.bar && root.bar.background && root.bar.background.hslLightness !== undefined
+    ? root.bar.background.hslLightness
+    : Commons.Color.background.hslLightness) < root.ink.hslLightness
+  property var barGapSegments: []
+  property var hostWindow: root.Window.window
+  property var hostContentItem: hostWindow ? hostWindow.contentItem : null
 
   readonly property bool hasTrack: !!mediaService && mediaService.hasTrack === true
   // Take no space in the bar at all until there is a track to show.
@@ -78,7 +93,7 @@ BarWidget {
   property var barLevels: SpectrumModel.flatLevels(0.04)
   property var leasedSpectrumService: null
   readonly property bool spectrumRequested: visible && hasTrack && playing
-    && style === "spectrum" && spectrumEnabled && !vertical
+    && (style === "spectrum" || style === "pulse") && spectrumEnabled && !vertical
     && mediaService !== null
 
   onPendingLevelsChanged: {
@@ -151,6 +166,7 @@ BarWidget {
     if (!root.hasTrack) return 0
     if (root.vertical) return root.barSize
     if (root.style === "compact") return Style.bar.iconSlot
+    if (root.style === "pulse") return root.spanBar ? 0 : root.pulseWidth
     if (root.style === "title")
       return 2 * padX + titleVinylSize + gap + titleWidth + gap + Style.space(16)
     return 2 * padX + spectrumWidth
@@ -249,6 +265,18 @@ BarWidget {
       }
     }
 
+    // ---- pulse style (horizontal, slot mode when spanBar=false) ----
+    Pulse2Arc {
+      id: pulse2View
+      visible: root.hasTrack && root.style === "pulse" && !root.vertical && !root.spanBar
+      anchors.fill: parent
+      playing: root.playing
+      spectrumActive: root.spectrumEnabled
+      levels: root.spectrumEnabled && root.mediaService ? root.mediaService.levels : []
+      ink: root.accent
+      dark: root.isDarkBar
+    }
+
     // ---- compact style (horizontal) ----
     OpticalGlyph {
       visible: root.hasTrack && root.style === "compact" && !root.vertical
@@ -305,6 +333,181 @@ BarWidget {
       fixedHeight: surface.height
       tooltipText: root.tooltipText
     }
+  }
+
+  // ------------------------------------------------------------- full-bar gap overlay
+
+  function sameSegments(a, b) {
+    if (!a || !b || a.length !== b.length) return false
+    for (var i = 0; i < a.length; i++) {
+      if (Math.abs(a[i].x - b[i].x) > 0.5 || Math.abs(a[i].width - b[i].width) > 0.5) return false
+    }
+    return true
+  }
+
+  function findBarRow(host) {
+    // Walk up from `root` to find the horizontal section container
+    // (the child of the full-width bar Loader whose children are LeftModules, Center, RightModules, etc.).
+    var cur = root
+    for (var up = 0; up < 16 && cur && cur !== host; up++) {
+      var p = cur.parent
+      if (p && p !== host && p.width >= host.width - 2 && p.children && p.children.length >= 2 && p.children.length <= 16) {
+        // Verify this container actually spans the bar and isn't a single slot
+        if (cur.width < host.width * 0.6 || p.toString().indexOf("QQuickLoader") === -1) {
+          // Keep walking until parent is the full-width Loader, or return p if p has multiple section-like children.
+          if (p.parent && p.parent.toString && p.parent.toString().indexOf("QQuickLoader") >= 0) {
+            return p
+          }
+        }
+      }
+      cur = p
+    }
+    // Fallback: look for the first full-width multi-child container under host.children[0].
+    if (host.children && host.children.length > 0) {
+      var queue = [host.children[0]]
+      for (var qi = 0; qi < queue.length && qi < 30; qi++) {
+        var node = queue[qi]
+        if (!node || !node.children) continue
+        if (node.width >= host.width - 2 && node.children.length >= 3 && node.children.length <= 12) {
+          // Check it's not the background/loader wrapper by verifying children include a Modules/Row item.
+          for (var nc = 0; nc < node.children.length; nc++) {
+            var cname = node.children[nc] ? node.children[nc].toString() : ""
+            if (cname.indexOf("Modules") >= 0 || cname.indexOf("Section") >= 0) return node
+          }
+        }
+        for (var j = 0; j < node.children.length; j++) queue.push(node.children[j])
+      }
+    }
+    return null
+  }
+
+  function isAncestorOfRoot(item) {
+    var cur = root
+    for (var i = 0; i < 16 && cur; i++) {
+      if (cur === item) return true
+      cur = cur.parent
+    }
+    return false
+  }
+
+  function collectSlotBoxes(node, host, depth, out) {
+    if (!node || depth > 5 || !node.visible) return
+    if (node === root || node === spanOverlay) return
+    var name = node.toString ? node.toString() : ""
+    // Measure each ModuleSlot directly (skipping our own slot).
+    if (name.indexOf("ModuleSlot") >= 0) {
+      if (isAncestorOfRoot(node)) return
+      if (node.width > 1 && node.height > 1) {
+        var p0 = node.mapToItem(host, 0, 0)
+        var p1 = node.mapToItem(host, node.width, 0)
+        var x1 = Math.min(p0.x, p1.x)
+        var x2 = Math.max(p0.x, p1.x)
+        if (isFinite(x1) && isFinite(x2) && x2 - x1 > 1 && x2 > 0 && x1 < host.width) {
+          out.push({ x1: x1, x2: x2 })
+        }
+      }
+      return
+    }
+    if (!node.children) return
+    for (var i = 0; i < node.children.length; i++) {
+      collectSlotBoxes(node.children[i], host, depth + 1, out)
+    }
+  }
+
+  function updateBarGaps() {
+    var host = root.hostContentItem
+    var win = root.hostWindow
+    if (!root.pulseSpanActive || !host || !win) {
+      if (root.barGapSegments.length > 0) root.barGapSegments = []
+      return
+    }
+    var barRow = findBarRow(host)
+    if (!barRow) {
+      if (root.barGapSegments.length > 0) root.barGapSegments = []
+      return
+    }
+
+    var boxes = []
+    try {
+      collectSlotBoxes(barRow, host, 0, boxes)
+    } catch (_err) {}
+
+    if (boxes.length < 2) {
+      if (root.barGapSegments.length > 0) root.barGapSegments = []
+      return
+    }
+
+    // Sort by left edge and merge nearby widgets (< 28 px apart) into islands
+    // (left group, center/workspaces, right group).
+    boxes.sort(function(a, b) { return a.x1 - b.x1 })
+    var islands = [{ x1: boxes[0].x1, x2: boxes[0].x2 }]
+    for (var i = 1; i < boxes.length; i++) {
+      var prev = islands[islands.length - 1]
+      var cur = boxes[i]
+      if (cur.x1 <= prev.x2 + 28) {
+        if (cur.x2 > prev.x2) prev.x2 = cur.x2
+      } else {
+        islands.push({ x1: cur.x1, x2: cur.x2 })
+      }
+    }
+
+    var pad = 2
+    var segs = []
+    for (var g = 0; g + 1 < islands.length; g++) {
+      var gx1 = Math.max(0, islands[g].x2 + pad)
+      var gx2 = Math.min(host.width, islands[g + 1].x1 - pad)
+      if (gx2 - gx1 >= 12) segs.push({ x: gx1, width: gx2 - gx1 })
+    }
+
+    if (!sameSegments(root.barGapSegments, segs)) root.barGapSegments = segs
+  }
+
+  function attachSpanOverlay() {
+    var host = root.hostContentItem
+    if (!spanOverlay) return
+    if (root.pulseSpanActive && host) {
+      if (spanOverlay.parent !== host) spanOverlay.parent = host
+      spanOverlay.x = 0
+      spanOverlay.y = 0
+      spanOverlay.width = Qt.binding(function() { return host.width })
+      spanOverlay.height = Qt.binding(function() { return host.height })
+      spanOverlay.z = 1
+      root.updateBarGaps()
+    } else {
+      root.detachSpanOverlay()
+    }
+  }
+
+  function detachSpanOverlay() {
+    if (!spanOverlay) return
+    if (spanOverlay.parent !== root) {
+      spanOverlay.parent = root
+      spanOverlay.width = 0
+      spanOverlay.height = 0
+    }
+  }
+
+  onHostContentItemChanged: Qt.callLater(root.attachSpanOverlay)
+  onPulseSpanActiveChanged: Qt.callLater(root.attachSpanOverlay)
+
+  Timer {
+    id: gapTimer
+    interval: 500
+    repeat: true
+    running: root.pulseSpanActive
+    triggeredOnStart: true
+    onTriggered: root.updateBarGaps()
+  }
+
+  Pulse2Arc {
+    id: spanOverlay
+    visible: root.pulseSpanActive && root.barGapSegments.length > 0 && parent !== root
+    segments: root.barGapSegments
+    playing: root.playing
+    spectrumActive: root.spectrumEnabled
+    levels: root.spectrumEnabled && root.mediaService ? root.mediaService.levels : []
+    ink: root.accent
+    dark: root.isDarkBar
   }
 
   // A small spinning vinyl mark drawn with Canvas, shared by the bar styles.

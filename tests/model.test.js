@@ -91,15 +91,31 @@ test("themePalette prefers cava_theme and falls back to colors.toml", () => {
   assert.deepEqual(Model.themePalette("", ""), [])
 })
 
-test("style, title width and time normalization", () => {
+test("audioEnergy computes bass, mid, overall, and peak safely", () => {
+  assert.deepEqual(Model.audioEnergy([]), { bass: 0, mid: 0, overall: 0, peak: 0 })
+  assert.deepEqual(Model.audioEnergy(null), { bass: 0, mid: 0, overall: 0, peak: 0 })
+  const energy = Model.audioEnergy([1, 1, 0.5, 0.5, 0.5, 0, 0, 0])
+  assert.equal(energy.bass, 1)
+  assert.equal(energy.mid, 0.5)
+  assert.equal(energy.overall, 3.5 / 8)
+  assert.equal(energy.peak, 1)
+})
+
+test("style, widths and time normalization", () => {
   assert.equal(Model.normalizeStyle("title"), "title")
   assert.equal(Model.normalizeStyle("compact"), "compact")
+  assert.equal(Model.normalizeStyle("pulse"), "pulse")
   assert.equal(Model.normalizeStyle("bogus"), "spectrum")
   assert.equal(Model.normalizeTitleWidth(100), 100)
   assert.equal(Model.normalizeTitleWidth(4), 40)
   assert.equal(Model.normalizeTitleWidth(999), 240)
   assert.equal(Model.normalizeTitleWidth("nope"), 120)
   assert.equal(Model.normalizeTitleWidth(63.6), 64)
+  assert.equal(Model.normalizePulseWidth(200), 200)
+  assert.equal(Model.normalizePulseWidth(10), 60)
+  assert.equal(Model.normalizePulseWidth(999), 400)
+  assert.equal(Model.normalizePulseWidth("nope"), 180)
+  assert.equal(Model.normalizePulseWidth(153.4), 153)
   assert.equal(Model.formatTime(0), "0:00")
   assert.equal(Model.formatTime(65.9), "1:05")
   assert.equal(Model.formatTime(-4), "0:00")

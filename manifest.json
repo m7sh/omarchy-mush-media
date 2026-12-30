@@ -30,18 +30,21 @@
     "defaults": {
       "style": "spectrum",
       "spectrum": true,
-      "titleWidth": 120
+      "titleWidth": 120,
+      "pulseWidth": 180,
+      "spanBar": true
     },
     "schema": [
       {
         "key": "style",
         "type": "enum",
         "label": "Bar style",
-        "description": "Spectrum shows live Cava bars only; Title shows a scrolling track label + pulse; Compact shows only the play/pause mark. The widget is hidden while nothing is playing.",
+        "description": "Spectrum shows live Cava bars only; Title shows a scrolling track label + pulse; Compact shows only the play/pause mark; Pulse shows a continuous audio-reactive horizontal lightning arc. The widget is hidden while nothing is playing.",
         "options": [
           "spectrum",
           "title",
-          "compact"
+          "compact",
+          "pulse"
         ],
         "defaultValue": "spectrum"
       },
@@ -49,7 +52,7 @@
         "key": "spectrum",
         "type": "boolean",
         "label": "Live spectrum",
-        "description": "Run Cava for the spectrum style.",
+        "description": "Run Cava for the spectrum and pulse styles.",
         "defaultValue": true
       },
       {
@@ -61,6 +64,23 @@
         "max": 240,
         "step": 4,
         "defaultValue": 120
+      },
+      {
+        "key": "pulseWidth",
+        "type": "integer",
+        "label": "Pulse width (px)",
+        "description": "Width of the horizontal lightning arc in the pulse style when full-bar spanning is off.",
+        "min": 60,
+        "max": 400,
+        "step": 10,
+        "defaultValue": 180
+      },
+      {
+        "key": "spanBar",
+        "type": "boolean",
+        "label": "Span bar gaps",
+        "description": "In pulse style, extend the lightning arc across both open gaps between left plugins, workspaces, and right plugins.",
+        "defaultValue": true
       }
     ]
   }

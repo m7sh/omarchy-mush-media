@@ -28,9 +28,11 @@ omarchy bar set mush.media titleWidth 160
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `style` | `spectrum` | `spectrum`: live Cava bars only. `title`: vinyl + scrolling "Title · Artist" + 3-bar pulse. `compact`: play/pause mark only. The widget is hidden while nothing is playing. |
-| `spectrum` | `true` | Run Cava for the spectrum style. |
+| `style` | `spectrum` | `spectrum`: live Cava bars only. `title`: vinyl + scrolling "Title · Artist" + 3-bar pulse. `compact`: play/pause mark only. `pulse`: continuous audio-reactive horizontal lightning arc modeled on Shibumi Pulse 2 (sparks, crackling arc, bass lightning bursts). The widget is hidden while nothing is playing. |
+| `spectrum` | `true` | Run Cava for the `spectrum` and `pulse` styles. |
 | `titleWidth` | `120` | Width in pixels of the scrolling track label in the `title` style (40–240). |
+| `pulseWidth` | `180` | Width in pixels of the horizontal lightning arc in the `pulse` style when `spanBar` is `false` (60–400). |
+| `spanBar` | `true` | In `pulse` style, extend the lightning arc across both open bar gaps (left plugins → workspaces, and workspaces → right plugins). |
 
 On a vertical bar the widget shows the play/pause mark with the pulse stacked
 under it.
